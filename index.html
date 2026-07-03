@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CINEMARQ — Booking Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#0a0912;
+    --bg-1:#120f1e;
+    --bg-2:#181329;
+    --glass:rgba(255,255,255,0.055);
+    --glass-strong:rgba(255,255,255,0.09);
+    --glass-border:rgba(255,255,255,0.11);
+    --glass-border-soft:rgba(255,255,255,0.07);
+    --ink-0:#f6f3ee;
+    --ink-1:#c8c2d6;
+    --ink-2:#8e87a1;
+    --ink-3:#615c74;
+    --marquee-red:#ff4d6d;
+    --marquee-red-dim:#c23a54;
+    --marquee-gold:#ffb020;
+    --marquee-gold-soft:#ffcf7a;
+    --velvet:#7c5cff;
+    --ok:#37d89a;
+    --divider:rgba(255,255,255,0.08);
+    --radius-lg:26px;
+    --radius-md:18px;
+    --radius-sm:12px;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Plus Jakarta Sans', sans-serif;
+    color:var(--ink-0);
+    background:
+      radial-gradient(1100px 620px at 82% -8%, rgba(255,77,109,0.20), transparent 60%),
+      radial-gradient(900px 700px at -5% 15%, rgba(124,92,255,0.16), transparent 55%),
+      radial-gradient(800px 500px at 60% 110%, rgba(255,176,32,0.10), transparent 60%),
+      linear-gradient(180deg, var(--bg-0), var(--bg-1) 45%, var(--bg-2));
+    min-height:100vh;
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  /* faint film-grain / sprocket texture */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.014) 0px, rgba(255,255,255,0.014) 1px, transparent 1px, transparent 64px);
+    pointer-events:none;
+    z-index:0;
+  }
+
+  .app{
+    position:relative;
+    z-index:1;
+    display:grid;
+    grid-template-columns:92px 1fr;
+    min-height:100vh;
+    max-width:1600px;
+    margin:0 auto;
+    padding:26px 30px 40px;
+    gap:26px;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .rail{
+    background:var(--glass);
+    border:1px solid var(--glass-border);
+    backdrop-filter:blur(24px);
+    -webkit-backdrop-filter:blur(24px);
+    border-radius:var(--radius-lg);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:22px 0 20px;
+    height:calc(100vh - 52px);
+    position:sticky;
+    top:26px;
+    box-shadow:0 20px 50px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+
+  .rail-logo{
+    width:44px; height:44px;
+    border-radius:13px;
+    background:linear-gradient(150deg, var(--marquee-red), var(--velvet));
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 22px rgba(255,77,109,0.35);
+    margin-bottom:34px;
+  }
+  .rail-logo svg{width:22px;height:22px;}
+
+  .rail-nav{
+    display:flex; flex-direction:column; gap:10px;
+    flex:1;
+  }
+  .rail-item{
+    width:48px; height:48px;
+    border-radius:14px;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--ink-2);
+    cursor:pointer;
+    transition:all .18s ease;
+    position:relative;
+  }
+  .rail-item svg{width:20px;height:20px;}
+  .rail-item:hover{ background:var(--glass-strong); color:var(--ink-0); }
+  .rail-item.active{
+    background:linear-gradient(150deg, var(--marquee-red), #ff7a5c);
+    color:#fff;
+    box-shadow:0 10px 24px rgba(255,77,109,0.4);
+  }
+  .rail-item.active::after{
+    content:"";
+    position:absolute; left:-20px; top:50%; transform:translateY(-50%);
+    width:5px; height:22px; border-radius:4px;
+    background:var(--marquee-red);
+  }
+
+  .rail-foot{
+    display:flex; flex-direction:column; gap:10px; align-items:center;
+  }
+  .rail-avatar{
+    width:38px;height:38px;border-radius:50%;
+    background:linear-gradient(150deg,#ffb020,#ff4d6d);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'JetBrains Mono';font-size:12px;font-weight:600;color:#1a0e14;
+    border:2px solid rgba(255,255,255,0.18);
+  }
+
+  /* ---------- Main ---------- */
+  .main{ display:flex; flex-direction:column; gap:22px; min-width:0; }
+
+  /* Topbar */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:20px;
+  }
+  .brand{
+    display:flex; align-items:baseline; gap:10px;
+  }
+  .brand-name{
+    font-family:'Bebas Neue', sans-serif;
+    font-size:34px;
+    letter-spacing:2.5px;
+    line-height:1;
+    background:linear-gradient(120deg,#fff, #ffcf7a 60%, #ff8fa3);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .brand-tag{
+    font-family:'JetBrains Mono';
+    font-size:10.5px;
+    letter-spacing:3px;
+    color:var(--ink-3);
+    text-transform:uppercase;
+  }
+
+  .search-wrap{
+    flex:1;
+    max-width:420px;
+    display:flex; align-items:center; gap:10px;
+    background:var(--glass);
+    border:1px solid var(--glass-border-soft);
+    backdrop-filter:blur(18px);
+    border-radius:16px;
+    padding:12px 16px;
+    color:var(--ink-3);
+  }
+  .search-wrap svg{width:16px;height:16px; flex-shrink:0;}
+  .search-wrap input{
+    background:none; border:none; outline:none;
+    color:var(--ink-0); font-family:inherit; font-size:13.5px;
+    width:100%;
+  }
+  .search-wrap input::placeholder{color:var(--ink-3);}
+  .search-kbd{
+    font-family:'JetBrains Mono'; font-size:10px; color:var(--ink-3);
+    border:1px solid var(--glass-border); padding:2px 7px; border-radius:6px;
+  }
+
+  .top-actions{ display:flex; align-items:center; gap:12px; }
+  .icon-btn{
+    width:44px; height:44px; border-radius:14px;
+    background:var(--glass); border:1px solid var(--glass-border-soft);
+    backdrop-filter:blur(18px);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--ink-1); cursor:pointer; position:relative;
+  }
+  .icon-btn svg{width:18px;height:18px;}
+  .icon-btn .dot{
+    position:absolute; top:9px; right:10px;
+    width:7px; height:7px; border-radius:50%;
+    background:var(--marquee-red);
+    box-shadow:0 0 0 3px rgba(255,77,109,0.18);
+  }
+  .profile-chip{
+    display:flex; align-items:center; gap:10px;
+    background:var(--glass); border:1px solid var(--glass-border-soft);
+    backdrop-filter:blur(18px);
+    border-radius:16px; padding:6px 14px 6px 6px;
+    cursor:pointer;
+  }
+  .profile-chip img{ width:34px;height:34px;border-radius:11px; object-fit:cover; }
+  .profile-chip .p-name{ font-size:13px; font-weight:600; line-height:1.1;}
+  .profile-chip .p-role{ font-size:10.5px; color:var(--ink-3); font-family:'JetBrains Mono';}
+
+  /* ---------- Glass panel base ---------- */
+  .panel{
+    background:var(--glass);
+    border:1px solid var(--glass-border-soft);
+    backdrop-filter:blur(22px);
+    -webkit-backdrop-filter:blur(22px);
+    border-radius:var(--radius-lg);
+    box-shadow:0 18px 45px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+
+  /* Stat cards row */
+  .stats-row{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:18px;
+  }
+  .stat-card{
+    padding:20px 22px;
+    display:flex; flex-direction:column; gap:14px;
+  }
+  .stat-top{ display:flex; align-items:center; justify-content:space-between;}
+  .stat-icon{
+    width:38px;height:38px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .stat-icon svg{width:18px;height:18px;}
+  .si-red{ background:rgba(255,77,109,0.16); color:var(--marquee-red);}
+  .si-gold{ background:rgba(255,176,32,0.16); color:var(--marquee-gold);}
+  .si-violet{ background:rgba(124,92,255,0.18); color:var(--velvet);}
+  .si-ok{ background:rgba(55,216,154,0.16); color:var(--ok);}
+  .stat-trend{ font-family:'JetBrains Mono'; font-size:11px; padding:4px 8px; border-radius:8px; }
+  .trend-up{ color:var(--ok); background:rgba(55,216,154,0.12);}
+  .trend-down{ color:var(--marquee-red); background:rgba(255,77,109,0.12);}
+  .stat-label{ font-size:12.5px; color:var(--ink-2); font-weight:500;}
+  .stat-value{ font-family:'JetBrains Mono'; font-size:26px; font-weight:600; letter-spacing:-0.5px;}
+
+  /* Middle grid */
+  .mid-grid{
+    display:grid; grid-template-columns:1.62fr 1fr; gap:22px; align-items:start;
+  }
+
+  .panel-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:22px 24px 0;
+  }
+  .panel-title{ font-size:17px; font-weight:700; letter-spacing:-0.2px;}
+  .panel-sub{ font-size:12px; color:var(--ink-3); margin-top:3px;}
+  .filter-pill{
+    display:flex; align-items:center; gap:6px;
+    background:rgba(255,255,255,0.05);
+    border:1px solid var(--glass-border);
+    padding:8px 13px; border-radius:12px;
+    font-size:12px; color:var(--ink-1); cursor:pointer;
+  }
+  .filter-pill svg{width:13px;height:13px;}
+
+  /* Occupancy chart */
+  .chart-legend{ display:flex; gap:16px; padding:6px 24px 0; flex-wrap:wrap;}
+  .legend-item{ display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--ink-2);}
+  .legend-dot{ width:8px;height:8px;border-radius:50%; }
+
+  .chart-area{ padding:14px 20px 8px; }
+  .chart-svg{ width:100%; height:230px; display:block; }
+
+  .chart-x{
+    display:flex; justify-content:space-between;
+    padding:2px 26px 22px; font-size:11.5px; color:var(--ink-3); font-family:'JetBrains Mono';
+  }
+
+  /* Ticket stub - signature element */
+  .stub{
+    position:relative;
+    border-radius:22px;
+    padding:24px 24px 22px;
+    overflow:hidden;
+    background:
+      radial-gradient(420px 220px at 90% -10%, rgba(255,255,255,0.14), transparent 60%),
+      linear-gradient(150deg, #ff4d6d 0%, #ff6f4d 48%, #ffb020 100%);
+    box-shadow:0 22px 50px rgba(255,77,109,0.28), inset 0 1px 0 rgba(255,255,255,0.35);
+    margin:0 22px 22px;
+    color:#2a0d16;
+  }
+  .stub::before, .stub::after{
+    content:"";
+    position:absolute;
+    width:26px; height:26px;
+    background:var(--bg-1);
+    border-radius:50%;
+    top:50%; transform:translateY(-50%);
+    box-shadow:0 0 0 1px rgba(255,255,255,0.15) inset;
+  }
+  .stub::before{ left:-13px; }
+  .stub::after{ right:-13px; }
+  .stub-top{ display:flex; justify-content:space-between; align-items:flex-start;}
+  .stub-eyebrow{ font-family:'JetBrains Mono'; font-size:10.5px; letter-spacing:2px; opacity:.75; text-transform:uppercase;}
+  .stub-badge{
+    background:rgba(20,8,12,0.22); backdrop-filter:blur(6px);
+    padding:5px 11px; border-radius:20px; font-size:10.5px; font-weight:700;
+    font-family:'JetBrains Mono';
+  }
+  .stub-title{
+    font-family:'Bebas Neue'; font-size:30px; letter-spacing:1px; line-height:1.05; margin-top:8px;
+  }
+  .stub-meta{ display:flex; gap:16px; margin-top:6px; font-size:11.5px; font-weight:600; opacity:.85;}
+  .stub-tear{
+    border-top:2px dashed rgba(20,8,12,0.3);
+    margin:18px 0 14px;
+  }
+  .stub-bottom{ display:flex; justify-content:space-between; align-items:flex-end;}
+  .stub-field{ display:flex; flex-direction:column; gap:2px;}
+  .stub-field span:first-child{ font-family:'JetBrains Mono'; font-size:9.5px; letter-spacing:1.5px; text-transform:uppercase; opacity:.65;}
+  .stub-field span:last-child{ font-family:'JetBrains Mono'; font-size:14.5px; font-weight:700;}
+  .stub-code{
+    display:flex; gap:2px; align-items:flex-end; height:30px;
+  }
+  .bar{ width:3px; background:#2a0d16; opacity:.75;}
+
+  /* Quick actions */
+  .quick-actions{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:10px;
+    padding:0 22px 22px;
+  }
+  .qa-btn{
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    padding:14px 6px;
+    background:rgba(255,255,255,0.045);
+    border:1px solid var(--glass-border-soft);
+    border-radius:14px;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  .qa-btn:hover{ background:rgba(255,255,255,0.09); }
+  .qa-icon{
+    width:34px;height:34px;border-radius:11px;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,0.08);
+    color:var(--ink-0);
+  }
+  .qa-icon svg{width:16px;height:16px;}
+  .qa-btn span{ font-size:10.8px; color:var(--ink-1); font-weight:600;}
+
+  /* Bottom grid */
+  .bottom-grid{
+    display:grid; grid-template-columns:1.62fr 1fr; gap:22px;
+  }
+
+  /* Now showing grid */
+  .movie-grid{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:16px;
+    padding:18px 22px 24px;
+  }
+  .movie-card{
+    border-radius:16px;
+    overflow:hidden;
+    background:rgba(255,255,255,0.04);
+    border:1px solid var(--glass-border-soft);
+    cursor:pointer;
+  }
+  .movie-poster{
+    height:150px;
+    position:relative;
+    display:flex; align-items:flex-end;
+    padding:10px;
+  }
+  .movie-poster::after{
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(180deg, transparent 40%, rgba(10,9,18,0.75));
+  }
+  .movie-rating{
+    position:relative; z-index:1;
+    background:rgba(10,9,18,0.55); backdrop-filter:blur(6px);
+    padding:4px 8px; border-radius:8px;
+    font-family:'JetBrains Mono'; font-size:10.5px; font-weight:700;
+    display:flex; align-items:center; gap:4px;
+    color:var(--marquee-gold-soft);
+  }
+  .movie-rating svg{ width:11px;height:11px;}
+  .movie-info{ padding:12px 13px 14px; }
+  .movie-name{ font-size:13.5px; font-weight:700; margin-bottom:3px;}
+  .movie-genre{ font-size:11px; color:var(--ink-3); font-family:'JetBrains Mono';}
+  .movie-price{
+    margin-top:9px; display:flex; justify-content:space-between; align-items:center;
+  }
+  .movie-price b{ font-size:13px; color:var(--marquee-gold-soft); font-family:'JetBrains Mono';}
+  .seat-tag{ font-size:10px; color:var(--ok); background:rgba(55,216,154,0.12); padding:3px 8px; border-radius:20px; font-weight:600;}
+
+  /* Bookings list */
+  .booking-list{ display:flex; flex-direction:column; padding:6px 14px 16px;}
+  .booking-row{
+    display:flex; align-items:center; gap:12px;
+    padding:12px 10px;
+    border-radius:14px;
+  }
+  .booking-row:hover{ background:rgba(255,255,255,0.045); }
+  .booking-avatar{
+    width:40px;height:40px;border-radius:12px; object-fit:cover; flex-shrink:0;
+    border:1px solid rgba(255,255,255,0.12);
+  }
+  .booking-info{ flex:1; min-width:0; }
+  .booking-name{ font-size:13px; font-weight:700; }
+  .booking-sub{ font-size:11px; color:var(--ink-3); margin-top:2px;}
+  .booking-amt{ text-align:right; flex-shrink:0;}
+  .booking-price{ font-family:'JetBrains Mono'; font-size:13px; font-weight:700; color:var(--ok);}
+  .booking-time{ font-size:10px; color:var(--ink-3); margin-top:2px; font-family:'JetBrains Mono';}
+
+  .see-all{
+    margin:8px 14px 18px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    padding:12px; border-radius:14px;
+    background:rgba(255,255,255,0.05);
+    border:1px solid var(--glass-border-soft);
+    font-size:12.5px; font-weight:600; color:var(--ink-1);
+    cursor:pointer;
+  }
+  .see-all:hover{ background:rgba(255,255,255,0.09); }
+  .see-all svg{width:14px;height:14px;}
+
+  ::selection{ background:rgba(255,77,109,0.35); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR RAIL -->
+  <aside class="rail">
+    <div class="rail-logo">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6L20 6C21.1 6 22 6.9 22 8V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V8C2 6.9 2.9 6 4 6Z" stroke="white" stroke-width="1.8"/><path d="M2 10H22" stroke="white" stroke-width="1.8"/><path d="M6 6V10M10 6V10M14 6V10M18 6V10" stroke="white" stroke-width="1.8"/></svg>
+    </div>
+    <nav class="rail-nav">
+      <div class="rail-item active" title="Dashboard">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="5" rx="2" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="12" width="7" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="16" width="7" height="5" rx="2" stroke="currentColor" stroke-width="1.8"/></svg>
+      </div>
+      <div class="rail-item" title="Showtimes">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7V12L15.5 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </div>
+      <div class="rail-item" title="My Tickets">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 9C3 7.9 3.9 7 5 7H19C20.1 7 21 7.9 21 9V10C19.9 10 19 10.9 19 12C19 13.1 19.9 14 21 14V15C21 16.1 20.1 17 19 17H5C3.9 17 3 16.1 3 15V14C4.1 14 5 13.1 5 12C5 10.9 4.1 10 3 10V9Z" stroke="currentColor" stroke-width="1.8"/></svg>
+      </div>
+      <div class="rail-item" title="Screens">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 21H16M12 17V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </div>
+      <div class="rail-item" title="Payments">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="20" height="13" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M2 10.5H22" stroke="currentColor" stroke-width="1.8"/></svg>
+      </div>
+    </nav>
+    <div class="rail-foot">
+      <div class="rail-item" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.6C19.5 12.9 19.5 12.1 19.4 11.4L21.1 10.1C21.3 9.9 21.4 9.6 21.2 9.3L19.6 6.6C19.5 6.4 19.2 6.3 18.9 6.4L16.9 7.2C16.4 6.8 15.8 6.5 15.2 6.2L14.9 4.1C14.9 3.8 14.6 3.6 14.4 3.6H10.6C10.4 3.6 10.1 3.8 10.1 4.1L9.8 6.2C9.2 6.5 8.6 6.8 8.1 7.2L6.1 6.4C5.8 6.3 5.5 6.4 5.4 6.6L3.8 9.3C3.6 9.6 3.7 9.9 3.9 10.1L5.6 11.4C5.5 12.1 5.5 12.9 5.6 13.6L3.9 14.9C3.7 15.1 3.6 15.4 3.8 15.7L5.4 18.4C5.5 18.6 5.8 18.7 6.1 18.6L8.1 17.8C8.6 18.2 9.2 18.5 9.8 18.8L10.1 20.9C10.1 21.2 10.4 21.4 10.6 21.4H14.4C14.6 21.4 14.9 21.2 14.9 20.9L15.2 18.8C15.8 18.5 16.4 18.2 16.9 17.8L18.9 18.6C19.2 18.7 19.5 18.6 19.6 18.4L21.2 15.7C21.4 15.4 21.3 15.1 21.1 14.9L19.4 13.6Z" stroke="currentColor" stroke-width="1.6"/></svg>
+      </div>
+      <div class="rail-avatar">EM</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-name">CINEMARQ</span>
+      </div>
+
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M21 21L16.5 16.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input type="text" placeholder="Search movies, screens, bookings…">
+        <span class="search-kbd">⌘K</span>
+      </div>
+
+      <div class="top-actions">
+        <div class="icon-btn"><span class="dot"></span>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M18 8C18 6.4 17.4 4.9 16.2 3.8C15.1 2.6 13.6 2 12 2C10.4 2 8.9 2.6 7.8 3.8C6.6 4.9 6 6.4 6 8C6 15 3 17 3 17H21C21 17 18 15 18 8Z" stroke="currentColor" stroke-width="1.8"/><path d="M13.7 21C13.5 21.3 13.3 21.6 13 21.7C12.7 21.9 12.3 22 12 22C11.7 22 11.3 21.9 11 21.7C10.7 21.6 10.5 21.3 10.3 21" stroke="currentColor" stroke-width="1.8"/></svg>
+        </div>
+        <div class="icon-btn">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 8L12 13L21 8" stroke="currentColor" stroke-width="1.8"/></svg>
+        </div>
+        <div class="profile-chip">
+          <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=100&h=100&fit=crop&crop=faces" alt="">
+          <div>
+            <div class="p-name">Emmanuella T.</div>
+            <div class="p-role">MANAGER</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS ROW -->
+    <div class="stats-row">
+      <div class="panel stat-card">
+        <div class="stat-top">
+          <div class="stat-icon si-red">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M3 9C3 7.9 3.9 7 5 7H19C20.1 7 21 7.9 21 9V10C19.9 10 19 10.9 19 12C19 13.1 19.9 14 21 14V15C21 16.1 20.1 17 19 17H5C3.9 17 3 16.1 3 15V14C4.1 14 5 13.1 5 12C5 10.9 4.1 10 3 10V9Z" stroke="currentColor" stroke-width="1.8"/></svg>
+          </div>
+          <span class="stat-trend trend-up">+12.4%</span>
+        </div>
+        <div class="stat-label">Tickets Sold Today</div>
+        <div class="stat-value">4,286</div>
+      </div>
+
+      <div class="panel stat-card">
+        <div class="stat-top">
+          <div class="stat-icon si-gold">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 2V22M17 6H9.5C8.1 6 7 7.1 7 8.5C7 9.9 8.1 11 9.5 11H14.5C15.9 11 17 12.1 17 13.5C17 14.9 15.9 16 14.5 16H7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <span class="stat-trend trend-up">+8.1%</span>
+        </div>
+        <div class="stat-label">Revenue Today</div>
+        <div class="stat-value">$58,940</div>
+      </div>
+
+      <div class="panel stat-card">
+        <div class="stat-top">
+          <div class="stat-icon si-violet">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 21H16M12 17V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <span class="stat-trend trend-up">+3.6%</span>
+        </div>
+        <div class="stat-label">Avg. Occupancy</div>
+        <div class="stat-value">78.2%</div>
+      </div>
+
+      <div class="panel stat-card">
+        <div class="stat-top">
+          <div class="stat-icon si-ok">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 6L20 6C21.1 6 22 6.9 22 8V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V8C2 6.9 2.9 6 4 6Z" stroke="currentColor" stroke-width="1.8"/><path d="M2 10H22" stroke="currentColor" stroke-width="1.8"/></svg>
+          </div>
+          <span class="stat-trend trend-down">-2 down</span>
+        </div>
+        <div class="stat-label">Screens Active</div>
+        <div class="stat-value">18 / 20</div>
+      </div>
+    </div>
+
+    <!-- MID GRID -->
+    <div class="mid-grid">
+
+      <!-- Occupancy chart panel -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Box Office Trend</div>
+            <div class="panel-sub">Revenue vs. seat occupancy, last 6 months</div>
+          </div>
+          <div class="filter-pill">This Year
+            <svg viewBox="0 0 24 24" fill="none"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="chart-legend">
+          <div class="legend-item"><span class="legend-dot" style="background:#ff4d6d"></span>Revenue</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#ffb020"></span>Occupancy</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#7c5cff"></span>Refunds</div>
+        </div>
+
+        <div class="chart-area">
+          <svg class="chart-svg" viewBox="0 0 620 230" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="fillRed" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ff4d6d" stop-opacity="0.32"/>
+                <stop offset="100%" stop-color="#ff4d6d" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+              <line x1="0" y1="10" x2="620" y2="10"/>
+              <line x1="0" y1="65" x2="620" y2="65"/>
+              <line x1="0" y1="120" x2="620" y2="120"/>
+              <line x1="0" y1="175" x2="620" y2="175"/>
+            </g>
+            <path d="M0,150 C60,180 100,120 160,130 C220,140 260,60 320,75 C380,90 420,40 480,55 C540,68 580,20 620,30 L620,230 L0,230 Z" fill="url(#fillRed)"/>
+            <path d="M0,150 C60,180 100,120 160,130 C220,140 260,60 320,75 C380,90 420,40 480,55 C540,68 580,20 620,30" fill="none" stroke="#ff4d6d" stroke-width="3" stroke-linecap="round"/>
+            <path d="M0,190 C70,160 120,175 170,150 C230,120 280,155 330,120 C390,80 440,130 490,100 C550,68 590,95 620,80" fill="none" stroke="#ffb020" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round"/>
+            <path d="M0,205 C90,210 150,190 210,200 C280,212 340,185 400,195 C460,205 520,180 620,190" fill="none" stroke="#7c5cff" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+            <circle cx="320" cy="75" r="5.5" fill="#0a0912" stroke="#ff4d6d" stroke-width="2.5"/>
+            <g transform="translate(272,38)">
+              <rect width="112" height="30" rx="9" fill="#161226" stroke="rgba(255,255,255,0.12)"/>
+              <text x="56" y="20" text-anchor="middle" fill="#f6f3ee" font-family="JetBrains Mono" font-size="12" font-weight="600">$62,480</text>
+            </g>
+          </svg>
+        </div>
+        <div class="chart-x">
+          <span>JAN</span><span>FEB</span><span>MAR</span><span>APR</span><span>MAY</span><span>JUN</span>
+        </div>
+      </div>
+
+      <!-- Right column: stub + quick actions -->
+      <div class="panel" style="padding-top:22px;">
+        <div class="panel-head" style="padding:0 22px 16px;">
+          <div>
+            <div class="panel-title">Featured Screening</div>
+            <div class="panel-sub">Highest demand right now</div>
+          </div>
+        </div>
+
+        <div class="stub">
+          <div class="stub-top">
+            <span class="stub-eyebrow">Admit One · IMAX</span>
+            <span class="stub-badge">92% FULL</span>
+          </div>
+          <div class="stub-title">DUNE: SHADOW OF EMPIRE</div>
+          <div class="stub-meta">
+            <span>🎬 Screen 4</span>
+            <span>🕗 8:45 PM</span>
+            <span>⏱ 2h 46m</span>
+          </div>
+          <div class="stub-tear"></div>
+          <div class="stub-bottom">
+            <div class="stub-field"><span>Seat</span><span>H12–H13</span></div>
+            <div class="stub-field"><span>Date</span><span>05 JUL</span></div>
+            <div class="stub-code">
+              <div class="bar" style="height:30px"></div><div class="bar" style="height:20px"></div><div class="bar" style="height:28px"></div><div class="bar" style="height:14px"></div><div class="bar" style="height:26px"></div><div class="bar" style="height:22px"></div><div class="bar" style="height:30px"></div><div class="bar" style="height:16px"></div><div class="bar" style="height:24px"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <div class="qa-btn">
+            <div class="qa-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+            <span>Book</span>
+          </div>
+          <div class="qa-btn">
+            <div class="qa-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="7" height="7" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="6" width="7" height="7" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="7" height="4" stroke="currentColor" stroke-width="1.8"/></svg></div>
+            <span>Scan</span>
+          </div>
+          <div class="qa-btn">
+            <div class="qa-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M17 8L21 12L17 16M3 12H21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <span>Refund</span>
+          </div>
+          <div class="qa-btn">
+            <div class="qa-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="20" height="13" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M2 10.5H22" stroke="currentColor" stroke-width="1.8"/></svg></div>
+            <span>Top Up</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM GRID -->
+    <div class="bottom-grid">
+
+      <!-- Now showing -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Now Showing</div>
+            <div class="panel-sub">Live listings across all screens</div>
+          </div>
+          <div class="filter-pill">All Genres
+            <svg viewBox="0 0 24 24" fill="none"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="movie-grid">
+          <div class="movie-card">
+            <div class="movie-poster" style="background:linear-gradient(160deg,#3a1f4d,#0e0a1a);">
+              <span class="movie-rating">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.6 8.6L22 9.3L16.5 14L18.2 21.4L12 17.5L5.8 21.4L7.5 14L2 9.3L9.4 8.6L12 2Z"/></svg>
+                8.7
+              </span>
+            </div>
+            <div class="movie-info">
+              <div class="movie-name">Dune: Shadow of Empire</div>
+              <div class="movie-genre">SCI-FI · IMAX</div>
+              <div class="movie-price"><b>$14.50</b><span class="seat-tag">Filling fast</span></div>
+            </div>
+          </div>
+
+          <div class="movie-card">
+            <div class="movie-poster" style="background:linear-gradient(160deg,#4d2318,#150a09);">
+              <span class="movie-rating">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.6 8.6L22 9.3L16.5 14L18.2 21.4L12 17.5L5.8 21.4L7.5 14L2 9.3L9.4 8.6L12 2Z"/></svg>
+                7.9
+              </span>
+            </div>
+            <div class="movie-info">
+              <div class="movie-name">Ember & Ash</div>
+              <div class="movie-genre">ACTION · 4DX</div>
+              <div class="movie-price"><b>$16.00</b><span class="seat-tag">Filling fast</span></div>
+            </div>
+          </div>
+
+          <div class="movie-card">
+            <div class="movie-poster" style="background:linear-gradient(160deg,#1f3a3a,#0a1414);">
+              <span class="movie-rating">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.6 8.6L22 9.3L16.5 14L18.2 21.4L12 17.5L5.8 21.4L7.5 14L2 9.3L9.4 8.6L12 2Z"/></svg>
+                8.2
+              </span>
+            </div>
+            <div class="movie-info">
+              <div class="movie-name">Midnight in Kyoto</div>
+              <div class="movie-genre">DRAMA · 2D</div>
+              <div class="movie-price"><b>$11.00</b><span class="seat-tag">Filling fast</span></div>
+            </div>
+          </div>
+
+          <div class="movie-card">
+            <div class="movie-poster" style="background:linear-gradient(160deg,#3a2f1f,#140f0a);">
+              <span class="movie-rating">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.6 8.6L22 9.3L16.5 14L18.2 21.4L12 17.5L5.8 21.4L7.5 14L2 9.3L9.4 8.6L12 2Z"/></svg>
+                7.4
+              </span>
+            </div>
+            <div class="movie-info">
+              <div class="movie-name">The Last Reel</div>
+              <div class="movie-genre">MYSTERY · 2D</div>
+              <div class="movie-price"><b>$10.50</b><span class="seat-tag">Filling fast</span></div>
+            </div>
+          </div>
+
+          <div class="movie-card">
+            <div class="movie-poster" style="background:linear-gradient(160deg,#2a1f4d,#0a0a18);">
+              <span class="movie-rating">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.6 8.6L22 9.3L16.5 14L18.2 21.4L12 17.5L5.8 21.4L7.5 14L2 9.3L9.4 8.6L12 2Z"/></svg>
+                9.0
+              </span>
+            </div>
+            <div class="movie-info">
+              <div class="movie-name">Nova Protocol</div>
+              <div class="movie-genre">THRILLER · IMAX</div>
+              <div class="movie-price"><b>$15.00</b><span class="seat-tag">Filling fast</span></div>
+            </div>
+          </div>
+
+          <div class="movie-card">
+            <div class="movie-poster" style="background:linear-gradient(160deg,#4d1f2f,#180a10);">
+              <span class="movie-rating">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.6 8.6L22 9.3L16.5 14L18.2 21.4L12 17.5L5.8 21.4L7.5 14L2 9.3L9.4 8.6L12 2Z"/></svg>
+                8.5
+              </span>
+            </div>
+            <div class="movie-info">
+              <div class="movie-name">Crimson Hour</div>
+              <div class="movie-genre">HORROR · 2D</div>
+              <div class="movie-price"><b>$12.00</b><span class="seat-tag">Filling fast</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent bookings -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Recent Bookings</div>
+            <div class="panel-sub">Last transactions across counters</div>
+          </div>
+        </div>
+
+        <div class="booking-list">
+          <div class="booking-row">
+            <img class="booking-avatar" src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=100&h=100&fit=crop&crop=faces" alt="">
+            <div class="booking-info">
+              <div class="booking-name">Akeem Jamiu</div>
+              <div class="booking-sub">Dune: Shadow of Empire · 2 seats</div>
+            </div>
+            <div class="booking-amt">
+              <div class="booking-price">+$29.00</div>
+              <div class="booking-time">13:30 PM</div>
+            </div>
+          </div>
+          <div class="booking-row">
+            <img class="booking-avatar" src="https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100&h=100&fit=crop&crop=faces" alt="">
+            <div class="booking-info">
+              <div class="booking-name">Sarah Nwosu</div>
+              <div class="booking-sub">Nova Protocol · 4 seats</div>
+            </div>
+            <div class="booking-amt">
+              <div class="booking-price">+$60.00</div>
+              <div class="booking-time">12:58 PM</div>
+            </div>
+          </div>
+          <div class="booking-row">
+            <img class="booking-avatar" src="https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=100&h=100&fit=crop&crop=faces" alt="">
+            <div class="booking-info">
+              <div class="booking-name">Daniel Osei</div>
+              <div class="booking-sub">Midnight in Kyoto · 1 seat</div>
+            </div>
+            <div class="booking-amt">
+              <div class="booking-price">+$11.00</div>
+              <div class="booking-time">12:20 PM</div>
+            </div>
+          </div>
+          <div class="booking-row">
+            <img class="booking-avatar" src="https://images.unsplash.com/photo-1519345182560-3f2917c472ef?w=100&h=100&fit=crop&crop=faces" alt="">
+            <div class="booking-info">
+              <div class="booking-name">Chloe Adeyemi</div>
+              <div class="booking-sub">Ember & Ash · 3 seats</div>
+            </div>
+            <div class="booking-amt">
+              <div class="booking-price">+$48.00</div>
+              <div class="booking-time">11:47 AM</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="see-all">
+          See all bookings
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+</body>
+</html>
